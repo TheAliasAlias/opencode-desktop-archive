@@ -1,81 +1,57 @@
-# Chat Archive for OpenCode Desktop
+# Archive Fold for OpenCode Desktop
 
-An unofficial patch that adds chat archiving to OpenCode Desktop 2.3.2.
+An unofficial patch that adds a collapsible **Archive** fold to the OpenCode Desktop sidebar, so
+archived chats have a home you can store them in and revisit.
 
-Archived chats leave the active session lists and move into a collapsible **Archive** fold
-in the left sidebar. They can be opened from the fold and restored with **Unarchive** from
-the same right-click menu.
+## What it does
 
-## Features
-
-- A collapsible **Archive** fold in the left sidebar, alongside the open chats.
-- **Archive** in the right-click menu for:
-  - open session tabs,
-  - project session rows,
-  - Home's recent-session rows.
-- Archiving a chat closes any open tab for it and removes it from the active lists.
-- Archived chats remain available from the Archive fold and open normally when selected.
-- Archived chats show **Unarchive** in their right-click menu.
-- The fold lists archived sessions across every connected server.
-- Fold state is remembered locally.
-- The fold is available in the vertical list, project, customizable, recent, and inbox
-  sidebar layouts.
-
-## Screenshots
-
-### Archive fold
-
-![Archive fold with an archived chat](screenshots/archive-fold.png)
-
-### Archive in the chat menu
-
-![Archive entry in the right-click menu](screenshots/archive-menu.png)
-
-## How it works
-
-The patch touches the renderer of OpenCode Desktop 2.3.2:
+- A collapsible **Archive** fold, pinned under the sidebar's session list, in every sidebar layout
+  (top tabs, side tabs, inbox) because it mounts once above the footer rather than per layout.
+- Lists the newest archived root sessions from every connected server, newest first, with the
+  server label only when more than one server is connected.
+- Clicking a row opens the chat and touches its project, exactly like a sidebar row.
+- Rows carry the usual session context menu plus **Unarchive** at the top, which restores the chat
+  to the sidebar list.
+- The fold stays out of the way: it is collapsed by default, remembers whether you opened it, and
+  disappears entirely while nothing is archived.
 
 | Path | Change |
 |---|---|
-| `packages/app/src/session/commands/archive-session.ts` | archive/unarchive through the existing session API, cache refresh, tab cleanup |
-| `packages/app/src/shell/titlebar/archive-sessions.tsx` | collapsible Archive fold, archived-session query, open/restore rows |
-| `packages/app/src/shell/titlebar/tab-nav.tsx` | Archive/Unarchive item for open session tabs |
-| `packages/app/src/shell/titlebar/project-session-row.tsx` | Archive/Unarchive item for project session rows |
-| `packages/app/src/home/sessions/view.tsx` | Archive item in Home's session context menu |
-| `packages/app/src/home/sessions/controller.tsx` | enables the Home archive action through the real session API |
-| `packages/app/src/shell/titlebar/tab-strip.tsx` | mounts the fold under vertical tabs |
-| `packages/app/src/shell/titlebar/recent-sessions.tsx` | mounts the fold in the Recent layout |
-| `packages/app/src/shell/titlebar/inbox.tsx` | mounts the fold in the Inbox layout |
+| `packages/app/src/shell/titlebar/archive-fold.tsx` | new: the fold, its archived-session queries and the Unarchive action |
+| `packages/app/src/shell/titlebar/titlebar.tsx` | mounts the fold once inside the sidebar column, above the footer |
 
-Archiving uses the server's existing `PATCH /api/session/:sessionID` endpoint with
-`{ archived: true }`. Unarchiving sends `{ archived: false }`. The patch does not add a new
-server endpoint or a new network destination.
+## Requirements
 
-The Archive fold uses the same authenticated local server connection as the rest of the
-desktop app. It requests the newest archived root sessions with
-`session.list({ archived: true, parentID: null, order: "desc" })` and refreshes them when
-the server emits archive, unarchive, or delete events.
+- OpenCode Desktop **2.4.3**.
+
+OpenCode 2.4.3 already archives and unarchives chats itself (command palette, row menus, the
+Inbox's Archived section). This patch adds only the fold; it reuses the stock `session.list({
+archived: true })` API and the stock session update call, and adds no new endpoint.
 
 ## Install
 
-Tested against OpenCode Desktop **2.3.2**. Apply the patch to the matching source and
-build the desktop app:
+Tested against OpenCode Desktop **2.4.3**. Apply the patch to the matching source and build:
 
 ```bash
 curl -L -o opencode.tar.gz \
-  https://codeload.github.com/anomalyco/opencode/tar.gz/refs/tags/v2.3.2
+  https://codeload.github.com/anomalyco/opencode/tar.gz/refs/tags/v2.4.3
 mkdir opencode && tar xzf opencode.tar.gz -C opencode --strip-components=1
 cd opencode
 
 git apply /path/to/archive.patch
 bun install --frozen-lockfile
-OPENCODE_CHANNEL=prod OPENCODE_VERSION=2.3.2 bun run --cwd packages/desktop build
+OPENCODE_CHANNEL=prod OPENCODE_VERSION=2.4.3 bun run --cwd packages/desktop build
 ```
+
+The 2.4.3 port typechecks (`bun run --cwd packages/app typecheck`).
+
+The patch touches only `packages/app`, so it composes with renderer- and main-process patches from
+the same version, such as `opencode-prompt-enhancer` and `opencode-desktop-transparency`; apply
+them together in one build.
 
 ### Installing into an existing packaged app
 
-The desktop app loads its renderer from `resources/app.asar`. This patch changes only
-renderer files, so it can be applied without a full repackage:
+The fold is renderer-only, so only `out/renderer` changes:
 
 1. Back up `resources/app.asar`.
 2. Extract the existing asar.
@@ -83,31 +59,30 @@ renderer files, so it can be applied without a full repackage:
 4. Repack the directory with `@electron/asar` and replace `resources/app.asar`.
 5. Restart the app.
 
-A published application update replaces `app.asar` and removes the customization, so
-reapply the patch after an update.
+A published application update replaces `app.asar` and removes the customization, so reapply the
+patch after an update.
+
+## Behaviour notes
+
+- The fold reads the newest 50 archived root sessions per server and refreshes when a session is
+  archived, unarchived or deleted, wherever that happens.
+- Opening a row does not remove it from the fold; it stays until you unarchive it.
+- Fold state is stored under the app's local persistence as `sidebar.archive-fold`.
 
 ## Safety and privacy
 
 - The patch contains no API keys, tokens, passwords, credentials, or local configuration.
-- It adds no telemetry and no new analytics.
-- It makes no new external network requests. Archiving goes through the desktop app's
-  existing authenticated local server.
-- Archived session metadata stays on the same local OpenCode server as the rest of the
-  session history. Archiving does not upload chat contents anywhere.
-- Session titles are still rendered as text; the patch adds no HTML injection or code
-  evaluation.
-- The patch was reviewed for absolute paths, secrets, and environment-specific values
-  before publication.
+- It adds no telemetry, analytics, or network requests; it uses the desktop app's existing
+  authenticated local server.
+- Archived session metadata stays on the same local OpenCode server as the rest of the history.
 
 ## Compatibility
 
-This is a patch, not a fork. It is pinned to OpenCode Desktop 2.3.2 because it changes
-renderer internals. A later upstream release may need the patch adapted.
+This is a patch, not a fork. It is pinned to OpenCode Desktop 2.4.3 because it mounts into the
+sidebar's internal layout. A later upstream release may need the patch adapted.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
-
-OpenCode is © opencode and contributors and is licensed under the MIT License. This
-project is unofficial and is not affiliated with OpenCode. The upstream license is
-included in [LICENSE-OPENCODE](LICENSE-OPENCODE); see also [NOTICE](NOTICE).
+MIT. See [LICENSE](LICENSE). OpenCode is © opencode and contributors and is licensed under the MIT
+License; see [LICENSE-OPENCODE](LICENSE-OPENCODE) and [NOTICE](NOTICE). This project is unofficial
+and is not affiliated with OpenCode.
