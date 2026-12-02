@@ -6,7 +6,8 @@ archived chats have a home you can store them in and revisit.
 ## What it does
 
 - A collapsible **Archive** fold, pinned under the sidebar's session list, in every sidebar layout
-  (top tabs, side tabs, inbox) because it mounts once above the footer rather than per layout.
+  (top tabs, side tabs, inbox) because it mounts once above the footer rather than per layout. It is
+  a sibling of the scrollable session list, not a child, so a long list can never cover it.
 - Lists the newest archived root sessions from every connected server, newest first, with the
   server label only when more than one server is connected.
 - Clicking a row opens the chat and touches its project, exactly like a sidebar row.
