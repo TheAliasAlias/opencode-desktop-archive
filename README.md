@@ -13,12 +13,13 @@ archived chats have a home you can store them in and revisit.
 - Rows carry the usual session context menu plus **Unarchive** at the top, which restores the chat
   to the sidebar list.
 - The fold stays out of the way: it is collapsed by default, remembers whether you opened it, and
-  disappears entirely while nothing is archived.
+  shows a quiet empty line while nothing is archived, so it is always there to archive into.
 
 | Path | Change |
 |---|---|
 | `packages/app/src/shell/titlebar/archive-fold.tsx` | new: the fold, its archived-session queries and the Unarchive action |
 | `packages/app/src/shell/titlebar/titlebar.tsx` | mounts the fold once inside the sidebar column, above the footer |
+| `packages/app/src/runtime/i18n/en.ts` | the fold's empty-state copy |
 
 ## Requirements
 

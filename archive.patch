@@ -1,9 +1,21 @@
+diff --git a/packages/app/src/runtime/i18n/en.ts b/packages/app/src/runtime/i18n/en.ts
+index 6596aa72..b983d3ea 100644
+--- a/packages/app/src/runtime/i18n/en.ts
++++ b/packages/app/src/runtime/i18n/en.ts
+@@ -920,6 +920,7 @@ export const dict = {
+   "sidebar.recent.pinned": "Pinned",
+   "sidebar.recent.section.recent": "Recent",
+   "sidebar.recent.empty": "No recent sessions",
++  "sidebar.archive.empty": "Archived chats appear here",
+   "sidebar.recent.pin": "Pin",
+   "sidebar.recent.mute": "Mute",
+   "sidebar.recent.muted": "Muted",
 diff --git a/packages/app/src/shell/titlebar/archive-fold.tsx b/packages/app/src/shell/titlebar/archive-fold.tsx
 new file mode 100644
-index 00000000..1f0c0a82
+index 00000000..5033ae94
 --- /dev/null
 +++ b/packages/app/src/shell/titlebar/archive-fold.tsx
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,172 @@
 +import type { SessionInfo } from "@opencode/client/promise"
 +import { useQueries, useQueryClient } from "@tanstack/solid-query"
 +import { Schema } from "effect"
@@ -122,8 +134,7 @@ index 00000000..1f0c0a82
 +  }
 +
 +  return (
-+    <Show when={entries().length > 0}>
-+      <section data-slot="sidebar-archive" class="flex w-full shrink-0 flex-col gap-1 pt-1">
++    <section data-slot="sidebar-archive" class="flex w-full shrink-0 flex-col gap-1 pt-1">
 +        <button
 +          type="button"
 +          data-action="sidebar-archive-toggle"
@@ -146,6 +157,14 @@ index 00000000..1f0c0a82
 +        </button>
 +        <Show when={state.expanded}>
 +          <div data-slot="sidebar-archive-list" class="flex min-w-0 flex-col gap-[3px]">
++            <Show
++              when={entries().length > 0}
++              fallback={
++                <div class="ps-8 pe-2 py-2 text-12-regular text-v2-text-text-faint">
++                  {language.t("sidebar.archive.empty")}
++                </div>
++              }
++            >
 +            <For each={entries()}>
 +              {(entry) => (
 +                <ProjectSessionRow
@@ -163,10 +182,10 @@ index 00000000..1f0c0a82
 +                />
 +              )}
 +            </For>
++            </Show>
 +          </div>
 +        </Show>
 +      </section>
-+    </Show>
 +  )
 +}
 diff --git a/packages/app/src/shell/titlebar/titlebar.tsx b/packages/app/src/shell/titlebar/titlebar.tsx
